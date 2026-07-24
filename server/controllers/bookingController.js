@@ -6,37 +6,37 @@ exports.createBooking = async (req, res) => {
   try {
     const { slotId, numberOfSeats } = req.body;
 
-    // Check slot exists
-   const slot = await DarshanSlot.findOneAndUpdate(
-  { _id: slotId, availableSeats: { $gte: numberOfSeats } },
-  { $inc: { availableSeats: -numberOfSeats } },
-  { new: true }
-);
+    if (!numberOfSeats || numberOfSeats <= 0) {
+      return res.status(400).json({ message: "Invalid number of seats" });
+    }
+
+    // Atomically check availability + deduct seats in one step
+    const slot = await DarshanSlot.findOneAndUpdate(
+      { _id: slotId, availableSeats: { $gte: numberOfSeats } },
+      { $inc: { availableSeats: -numberOfSeats } },
+      { new: true }
+    );
 
     if (!slot) {
-      return res.status(404).json({ message: "Slot not found" });
-    }
-
-    // Check seat availability
-    if (slot.availableSeats < numberOfSeats) {
+      // Either the slot doesn't exist, or it didn't have enough seats
+      const exists = await DarshanSlot.exists({ _id: slotId });
+      if (!exists) {
+        return res.status(404).json({ message: "Slot not found" });
+      }
       return res.status(400).json({ message: "Not enough seats available" });
     }
-
-    // Deduct seats
-    slot.availableSeats -= numberOfSeats;
-    await slot.save();
 
     // Calculate total
     const totalAmount = numberOfSeats * slot.price;
 
     // Create booking
-   const booking = await Booking.create({
-  userId: req.user._id,
-  slotId,
-  numberOfSeats,
-  bookingDate: new Date(),
-  totalAmount
-});
+    const booking = await Booking.create({
+      userId: req.user._id,
+      slotId,
+      numberOfSeats,
+      bookingDate: new Date(),
+      totalAmount
+    });
 
     res.status(201).json(booking);
 
@@ -72,16 +72,17 @@ exports.cancelBooking = async (req, res) => {
       return res.status(403).json({ message: "Not authorized to cancel this booking" });
     }
 
-    // Find slot
-    const slot = await DarshanSlot.findById(booking.slotId);
+    // Atomically restore seats (avoids a lost-update race if two
+    // cancellations for the same slot happen at the same time)
+    const slot = await DarshanSlot.findByIdAndUpdate(
+      booking.slotId,
+      { $inc: { availableSeats: booking.numberOfSeats } },
+      { new: true }
+    );
 
     if (!slot) {
       return res.status(404).json({ message: "Slot not found" });
     }
-
-    // Restore seats
-    slot.availableSeats += booking.numberOfSeats;
-    await slot.save();
 
     // Delete booking
     await booking.deleteOne();
