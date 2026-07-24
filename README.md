@@ -1,0 +1,135 @@
+# DarshanEase 🛕
+
+A full-stack temple *darshan* (visit) slot-booking platform, built with the MERN stack. DarshanEase lets pilgrims browse temples, book time-slotted darshan seats, and manage their bookings — while temple organizers and admins get dedicated dashboards to manage temples, slots, and revenue.
+
+## Overview
+
+Most temple visit systems rely on physical queues or informal booking. DarshanEase digitizes this with a slot-based system: each temple has time slots with a fixed seat capacity, and users book seats against those slots in real time — with concurrency-safe seat allocation so two people can't book the same last seat.
+
+## Features
+
+**User**
+- Register / login (JWT-based auth)
+- Browse all temples and view temple details
+- View available darshan slots per temple
+- Book seats in a slot (price calculated automatically)
+- View and cancel their own bookings (seats are restored to the slot on cancellation)
+
+**Organizer**
+- Manage slots (create / update / delete) only for temples assigned to them — enforced server-side, not just hidden in the UI
+- View stats for their own temples: total temples, slots, bookings, and revenue
+
+**Admin**
+- Full temple management (create / update / delete any temple)
+- Full slot management across all temples
+- Dashboard with platform-wide stats: total users, temples, slots, bookings, and revenue
+- Monthly booking analytics (aggregated via MongoDB's aggregation pipeline)
+- Export all bookings as a CSV report
+
+## Tech Stack
+
+**Frontend:** React (Vite), React Router, Bootstrap, Chart.js (`react-chartjs-2`), Axios
+**Backend:** Node.js, Express, MongoDB with Mongoose
+**Auth:** JWT (`jsonwebtoken`), password hashing with `bcryptjs`
+**Other:** `json2csv` for report export, `morgan` for request logging
+
+## Architecture
+
+```
+DarshanEase/
+├── client/                 # React (Vite) frontend
+│   └── src/
+│       ├── api/            # Axios instance
+│       ├── context/        # AuthContext (JWT + user session)
+│       ├── components/     # Navbar, shared UI
+│       └── pages/          # Temples, TempleDetails, MyBookings,
+│                            # Login, AdminDashboard, OrganizerDashboard, OrganizerSlots
+└── server/                 # Express backend
+    ├── config/             # MongoDB connection
+    ├── controllers/        # auth, temple, slot, booking, organizer, admin
+    ├── middleware/          # protect (JWT auth), authorize (role-based access)
+    ├── models/              # User, Temple, DarshanSlot, Booking
+    └── routes/              # auth, temples, slots, bookings, organizer, admin
+```
+
+Three user roles (`USER`, `ORGANIZER`, `ADMIN`) are enforced through two middleware layers: `protect` verifies the JWT and attaches the user to the request, and `authorize(...roles)` restricts a route to specific roles. Ownership checks (e.g. an organizer can only touch their own temple's slots) are done inside the controllers, on top of the role check.
+
+## Key implementation detail: concurrency-safe booking
+
+Seat booking uses a single atomic MongoDB update instead of a read-then-write:
+
+```js
+const slot = await DarshanSlot.findOneAndUpdate(
+  { _id: slotId, availableSeats: { $gte: numberOfSeats } },
+  { $inc: { availableSeats: -numberOfSeats } },
+  { new: true }
+);
+```
+
+This prevents a race condition where two users booking the last available seat(s) at the same time could both succeed and oversell the slot — the seat check and the deduction happen as one atomic database operation.
+
+## API Endpoints
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Register a new user |
+| POST | `/api/auth/login` | Public | Login, returns JWT |
+| GET | `/api/temples` | Public | List all temples |
+| GET | `/api/temples/:id` | Public | Get a single temple |
+| GET | `/api/temples/my` | Organizer | Get the organizer's assigned temple |
+| POST | `/api/temples` | Admin | Create a temple |
+| PUT | `/api/temples/:id` | Admin | Update a temple |
+| DELETE | `/api/temples/:id` | Admin | Delete a temple |
+| GET | `/api/slots` | Public | List all slots |
+| GET | `/api/slots/:templeId` | Public | List slots for a temple |
+| POST | `/api/slots` | Admin, Organizer | Create a slot |
+| PUT | `/api/slots/:id` | Admin, Organizer | Update a slot |
+| DELETE | `/api/slots/:id` | Admin, Organizer | Delete a slot |
+| POST | `/api/bookings` | User | Book seats in a slot |
+| GET | `/api/bookings/my` | User | Get the logged-in user's bookings |
+| DELETE | `/api/bookings/:id` | User | Cancel a booking (restores seats) |
+| GET | `/api/organizer/stats` | Organizer | Get stats for the organizer's temples |
+| GET | `/api/admin/dashboard` | Admin | Platform-wide stats |
+| GET | `/api/admin/analytics` | Admin | Monthly booking analytics |
+| GET | `/api/admin/export` | Admin | Export all bookings as CSV |
+
+## Getting Started
+
+### Prerequisites
+- Node.js
+- MongoDB (local or Atlas)
+
+### Backend setup
+
+```bash
+cd server
+npm install
+```
+
+Create a `.env` file in `server/`:
+
+```
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+```
+
+```bash
+npm run dev
+```
+
+### Frontend setup
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+The client runs on Vite's default port (typically `5173`) and talks to the backend via the Axios instance in `src/api/axios.js`.
+
+## Roadmap / Possible Improvements
+- Add automated tests for booking concurrency
+- Payment gateway integration for real transactions
+- Email/SMS confirmation on booking
+- Search and filter temples by location
