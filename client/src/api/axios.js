@@ -7,7 +7,7 @@ const API = axios.create({
   },
   timeout: 10000,
 });
-
+console.log("API URL:", import.meta.env.VITE_API_URL);
 // Attach token automatically
 API.interceptors.request.use(
   (req) => {

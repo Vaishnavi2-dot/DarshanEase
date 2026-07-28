@@ -1,8 +1,191 @@
-.temple-card {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+/* =====================================================
+   DarshanEase — Design Tokens
+   Palette drawn from temple architecture and ritual color:
+   deep maroon (temple stone / sindoor), saffron (marigold,
+   the color of renunciation), gold (deity ornamentation),
+   and warm ivory (temple marble).
+   ===================================================== */
+:root {
+  --maroon: #7a2321;
+  --maroon-dark: #591714;
+  --saffron: #e08d3c;
+  --saffron-light: #f2b06b;
+  --gold: #c9a227;
+  --cream: #fbf3e7;
+  --charcoal: #2b211b;
+
+  --font-display: "Marcellus", "Georgia", serif;
+  --font-body: "Inter", system-ui, sans-serif;
 }
 
+body {
+  font-family: var(--font-body);
+  background-color: var(--cream);
+  color: var(--charcoal);
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* ---------- Signature divider: a thin gold rule with a
+   center diamond, echoing the border patterns on temple
+   textiles and gopuram friezes. ---------- */
+.gold-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.75rem 0 2rem;
+}
+.gold-divider::before,
+.gold-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold));
+}
+.gold-divider::after {
+  background: linear-gradient(to left, transparent, var(--gold));
+}
+.gold-divider span {
+  width: 8px;
+  height: 8px;
+  margin: 0 12px;
+  background: var(--gold);
+  transform: rotate(45deg);
+  display: inline-block;
+}
+
+/* ---------- Hero ---------- */
+.hero-temple {
+  position: relative;
+  background: linear-gradient(135deg, var(--maroon) 0%, var(--maroon-dark) 55%, #3d100f 100%);
+  color: var(--cream);
+  padding: 4.5rem 1rem 5rem;
+  overflow: hidden;
+}
+.hero-temple::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background-image: radial-gradient(circle, var(--gold) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+  pointer-events: none;
+}
+.hero-temple h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 400;
+}
+.hero-temple .lead {
+  color: var(--saffron-light);
+  font-size: 1.15rem;
+}
+.hero-search {
+  max-width: 560px;
+  margin: 2rem auto 0;
+}
+.hero-search .form-control {
+  border: none;
+  padding: 0.85rem 1.25rem;
+  border-radius: 999px 0 0 999px;
+  font-size: 0.95rem;
+}
+.hero-search .btn {
+  border-radius: 0 999px 999px 0;
+  padding: 0.85rem 1.5rem;
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--charcoal);
+  font-weight: 600;
+}
+.hero-search .btn:hover {
+  background: #b58e20;
+  border-color: #b58e20;
+}
+
+/* ---------- Temple cards ----------
+   Arch-shaped image top, echoing a gopuram silhouette. */
+.temple-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+}
 .temple-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  transform: translateY(-6px);
+  box-shadow: 0 14px 28px rgba(122, 35, 33, 0.18) !important;
+}
+.temple-card-img-wrap {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 0 0 50% 50% / 0 0 18px 18px;
+}
+.temple-card-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+.temple-card:hover .temple-card-img-wrap img {
+  transform: scale(1.06);
+}
+.temple-card .card-title {
+  font-family: var(--font-display);
+  color: var(--maroon);
+}
+
+/* ---------- Buttons ---------- */
+.btn-brand {
+  background: var(--maroon);
+  border-color: var(--maroon);
+  color: var(--cream);
+}
+.btn-brand:hover,
+.btn-brand:focus {
+  background: var(--maroon-dark);
+  border-color: var(--maroon-dark);
+  color: var(--cream);
+}
+.btn-outline-brand {
+  border: 1.5px solid var(--maroon);
+  color: var(--maroon);
+  background: transparent;
+}
+.btn-outline-brand:hover {
+  background: var(--maroon);
+  color: var(--cream);
+}
+
+/* ---------- Auth pages (Login / Register) ---------- */
+.auth-page {
+  min-height: calc(100vh - 56px);
+  background: linear-gradient(180deg, var(--cream) 0%, #f4e6d3 100%);
+  padding: 2rem 1rem;
+}
+.auth-card {
+  border-radius: 20px;
+}
+.auth-icon {
+  width: 62px;
+  height: 62px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--saffron), var(--maroon));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+}
+
+/* ---------- Navbar ---------- */
+.navbar-temple {
+  background: var(--maroon) !important;
+}
+.navbar-temple .navbar-brand {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
 }

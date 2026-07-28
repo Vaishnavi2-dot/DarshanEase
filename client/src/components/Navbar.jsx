@@ -6,7 +6,7 @@ function Navbar() {
   const { user, logout } = useContext(AuthContext);
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <nav className="navbar navbar-expand-lg navbar-dark navbar-temple shadow-sm">
       <div className="container">
 
         <Link className="navbar-brand fw-bold" to="/">

@@ -23,6 +23,20 @@ function AdminDashboard() {
   const [analytics, setAnalytics] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [organizers, setOrganizers] = useState([]);
+  const [orgForm, setOrgForm] = useState({ name: "", email: "", password: "" });
+  const [orgSubmitting, setOrgSubmitting] = useState(false);
+  const [orgMessage, setOrgMessage] = useState(null);
+
+  const fetchOrganizers = async () => {
+    try {
+      const { data } = await API.get("/admin/organizers");
+      setOrganizers(data);
+    } catch (error) {
+      console.error("Failed to load organizers:", error);
+    }
+  };
+
   useEffect(() => {
     const fetchAllData = async () => {
       try {
@@ -33,6 +47,7 @@ function AdminDashboard() {
 
         setStats(statsRes.data);
         setAnalytics(analyticsRes.data);
+        await fetchOrganizers();
       } catch (error) {
         console.error("Admin dashboard error:", error);
       } finally {
@@ -42,6 +57,41 @@ function AdminDashboard() {
 
     fetchAllData();
   }, []);
+
+  const handleExportCSV = async () => {
+    try {
+      const response = await API.get("/admin/export", { responseType: "blob" });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "darshan_bookings_report.csv");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("CSV export failed:", error);
+      alert("Failed to download report.");
+    }
+  };
+  const handleCreateOrganizer = async (e) => {
+    e.preventDefault();
+    setOrgSubmitting(true);
+
+    try {
+      await API.post("/admin/create-organizer", orgForm);
+      setOrgMessage({ type: "success", text: `Organizer "${orgForm.name}" created successfully.` });
+      setOrgForm({ name: "", email: "", password: "" });
+      fetchOrganizers();
+    } catch (error) {
+      setOrgMessage({
+        type: "danger",
+        text: error.response?.data?.message || "Failed to create organizer."
+      });
+    } finally {
+      setOrgSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -102,12 +152,7 @@ function AdminDashboard() {
         ))}
       </div>
       <div className="mb-3 text-end">
-        <button
-          className="btn btn-success"
-          onClick={() =>
-            window.open("http://localhost:8000/api/admin/export", "_blank")
-          }
-        >
+        <button className="btn btn-success" onClick={handleExportCSV}>
           Download CSV Report
         </button>
       </div>
@@ -120,6 +165,103 @@ function AdminDashboard() {
           </div>
         </div>
       )}
+
+      {/* Organizer Management */}
+      <div className="row g-4 mt-1">
+        <div className="col-md-5">
+          <div className="card shadow-sm border-0 h-100">
+            <div className="card-body">
+              <h5 className="mb-3">
+                <i className="bi bi-person-plus-fill text-primary me-2"></i>
+                Create Organizer
+              </h5>
+              <p className="text-muted small">
+                Organizer accounts can only be created by an Admin — there's
+                no public signup for this role.
+              </p>
+
+              {orgMessage && (
+                <div className={`alert alert-${orgMessage.type} py-2 small`}>
+                  {orgMessage.text}
+                </div>
+              )}
+
+              <form onSubmit={handleCreateOrganizer}>
+                <div className="mb-2">
+                  <input
+                    type="text"
+                    className="form-control form-control-sm"
+                    placeholder="Full name"
+                    value={orgForm.name}
+                    onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="mb-2">
+                  <input
+                    type="email"
+                    className="form-control form-control-sm"
+                    placeholder="Email"
+                    value={orgForm.email}
+                    onChange={(e) => setOrgForm({ ...orgForm, email: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="mb-3">
+                  <input
+                    type="password"
+                    className="form-control form-control-sm"
+                    placeholder="Temporary password (min 6 characters)"
+                    value={orgForm.password}
+                    onChange={(e) => setOrgForm({ ...orgForm, password: e.target.value })}
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-brand btn-sm w-100"
+                  disabled={orgSubmitting}
+                >
+                  {orgSubmitting ? "Creating..." : "Create Organizer"}
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-md-7">
+          <div className="card shadow-sm border-0 h-100">
+            <div className="card-body">
+              <h5 className="mb-3">
+                <i className="bi bi-people-fill text-primary me-2"></i>
+                Existing Organizers ({organizers.length})
+              </h5>
+              {organizers.length === 0 ? (
+                <p className="text-muted small">No organizers yet.</p>
+              ) : (
+                <div className="table-responsive" style={{ maxHeight: "260px", overflowY: "auto" }}>
+                  <table className="table table-sm table-hover align-middle">
+                    <thead>
+                      <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {organizers.map((org) => (
+                        <tr key={org._id}>
+                          <td>{org.name}</td>
+                          <td className="text-muted">{org.email}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
