@@ -7,7 +7,8 @@ const {
   createTemple,
   updateTemple,
   deleteTemple,
-  getMyTemple
+  getMyTemple,
+  getTempleItinerary
 } = require("../controllers/templeController");
 
 const { protect } = require("../middleware/auth");
@@ -17,6 +18,7 @@ const { authorize } = require("../middleware/role");
 router.get("/", getAllTemples);
 router.get("/my", protect, authorize("ORGANIZER"), getMyTemple);
 router.get("/:id", getTempleById);
+router.get("/:id/itinerary", getTempleItinerary);
 
 // Admin Only
 router.post("/", protect, authorize("ADMIN"), createTemple);

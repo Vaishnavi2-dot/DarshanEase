@@ -71,7 +71,20 @@ function AdminDashboard() {
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error("CSV export failed:", error);
-      alert("Failed to download report.");
+      // The error body arrives as a Blob too (since we requested
+      // responseType: "blob"), so read it as text to get the real
+      // backend message instead of just showing a generic failure.
+      let message = "Failed to download report.";
+      if (error.response?.data instanceof Blob) {
+        try {
+          const text = await error.response.data.text();
+          const parsed = JSON.parse(text);
+          message = parsed.message || message;
+        } catch {
+          // fall through to generic message
+        }
+      }
+      alert(message);
     }
   };
   const handleCreateOrganizer = async (e) => {

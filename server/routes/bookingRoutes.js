@@ -9,7 +9,8 @@ const router = express.Router();
 const {
   createBooking,
   getMyBookings,
-  cancelBooking
+  cancelBooking,
+  getBookingReceipt
 } = require("../controllers/bookingController");
 
 const { protect } = require("../middleware/auth");
@@ -20,5 +21,6 @@ router.post("/", protect, createBooking);
 // Get logged in user's bookings
 router.get("/my", protect, getMyBookings);
 router.delete("/:id", protect, cancelBooking);
+router.get("/:id/receipt", protect, getBookingReceipt);
 
 module.exports = router;
