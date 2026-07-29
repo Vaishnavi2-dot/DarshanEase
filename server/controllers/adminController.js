@@ -102,7 +102,14 @@ exports.exportBookingsReport = async (req, res) => {
       CreatedAt: b.createdAt
     }));
 
-    const parser = new Parser();
+    // Explicit fields so json2csv still produces a valid (header-only)
+    // CSV when there are zero bookings yet, instead of throwing
+    // ("Data should not be empty or the fields option should be included").
+    const fields = [
+      "BookingID", "UserName", "UserEmail", "SlotDate",
+      "StartTime", "EndTime", "SeatsBooked", "TotalAmount", "CreatedAt"
+    ];
+    const parser = new Parser({ fields });
     const csv = parser.parse(formattedData);
 
     res.header("Content-Type", "text/csv");

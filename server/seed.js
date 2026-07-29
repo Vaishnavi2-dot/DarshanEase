@@ -46,7 +46,8 @@ const TEMPLES = [
     darshanEndTime: "20:30",
     imageUrl: "/images/iskon_temple.png",
     organizerEmail: "org.iskcon@darshanease.com",
-    organizerName: "Iskcon Temple Organizer"
+    organizerName: "Iskcon Temple Organizer",
+    price: 100
   },
   {
     templeName: "Badrinath Temple",
@@ -55,7 +56,8 @@ const TEMPLES = [
     darshanEndTime: "21:00",
     imageUrl: "/images/badrinath_temple.png",
     organizerEmail: "org.badrinath@darshanease.com",
-    organizerName: "Badrinath Temple Organizer"
+    organizerName: "Badrinath Temple Organizer",
+    price: 50
   },
   {
     templeName: "Somnath Temple",
@@ -64,7 +66,8 @@ const TEMPLES = [
     darshanEndTime: "21:30",
     imageUrl: "/images/somnath_temple.png",
     organizerEmail: "org.somnath@darshanease.com",
-    organizerName: "Somnath Temple Organizer"
+    organizerName: "Somnath Temple Organizer",
+    price: 100
   },
   {
     templeName: "Shree Jagannath Temple",
@@ -73,7 +76,8 @@ const TEMPLES = [
     darshanEndTime: "22:00",
     imageUrl: "/images/jagannath_temple.png",
     organizerEmail: "org.jagannath@darshanease.com",
-    organizerName: "Jagannath Temple Organizer"
+    organizerName: "Jagannath Temple Organizer",
+    price: 100
   },
   {
     templeName: "Golden Temple",
@@ -82,7 +86,8 @@ const TEMPLES = [
     darshanEndTime: "23:59",
     imageUrl: "/images/golden_temple_style.png",
     organizerEmail: "org.goldentemple@darshanease.com",
-    organizerName: "Golden Temple Organizer"
+    organizerName: "Golden Temple Organizer",
+    price: 0 // Gurudwara darshan is traditionally free for all visitors
   },
   {
     templeName: "Kashi Vishwanath Temple",
@@ -91,7 +96,8 @@ const TEMPLES = [
     darshanEndTime: "23:00",
     imageUrl: "/images/shiva_temple.png",
     organizerEmail: "org.kashivishwanath@darshanease.com",
-    organizerName: "Kashi Vishwanath Organizer"
+    organizerName: "Kashi Vishwanath Organizer",
+    price: 150
   },
   {
     templeName: "Meenakshi Amman Temple",
@@ -100,13 +106,14 @@ const TEMPLES = [
     darshanEndTime: "21:30",
     imageUrl: "/images/south_indian_temple.png",
     organizerEmail: "org.meenakshi@darshanease.com",
-    organizerName: "Meenakshi Amman Temple Organizer"
+    organizerName: "Meenakshi Amman Temple Organizer",
+    price: 50
   }
 ];
 
 // Generates 3 upcoming slots (today+1, +2, +3) for a temple, two
 // time windows each, so every seeded temple is immediately bookable.
-const buildSlotsForTemple = (templeId) => {
+const buildSlotsForTemple = (templeId, price) => {
   const slots = [];
   const timeWindows = [
     { startTime: "06:00", endTime: "08:00" },
@@ -125,7 +132,7 @@ const buildSlotsForTemple = (templeId) => {
         startTime: window.startTime,
         endTime: window.endTime,
         availableSeats: 50,
-        price: 0
+        price
       });
     });
   }
@@ -179,7 +186,7 @@ const runSeed = async () => {
         });
         console.log(`Created Temple: ${temple.templeName}`);
 
-        const slots = buildSlotsForTemple(temple._id);
+        const slots = buildSlotsForTemple(temple._id, templeData.price);
         await DarshanSlot.insertMany(slots);
         console.log(`  -> Added ${slots.length} slots for ${temple.templeName}`);
       } else {
